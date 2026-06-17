@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum FundStatus {
+  Fundraising
+  Investing
+  Closed
+}
+
+enum InvestorType {
+  Individual
+  Institution
+  Family_Office @map("Family Office")
+}
+
+model Fund {
+  id             String     @id @default(uuid()) @db.Uuid
+  name           String
+  vintage_year   Int
+  target_size_usd Decimal   @db.Decimal(15, 2)
+  status         FundStatus
+  created_at     DateTime   @default(now())
+
+  investments Investment[]
+
+  @@index([created_at])
+  @@map("funds")
+}
+
+model Investor {
+  id            String       @id @default(uuid()) @db.Uuid
+  name          String
+  investor_type InvestorType
+  email         String       @unique
+  created_at    DateTime     @default(now())
+
+  investments Investment[]
+
+  @@index([created_at])
+  @@map("investors")
+}
+
+model Investment {
+  id              String   @id @default(uuid()) @db.Uuid
+  investor_id     String   @db.Uuid
+  fund_id         String   @db.Uuid
+  amount_usd      Decimal  @db.Decimal(15, 2)
+  investment_date DateTime @db.Date
+
+  investor Investor @relation(fields: [investor_id], references: [id])
+  fund     Fund     @relation(fields: [fund_id], references: [id])
+
+  @@index([fund_id, investment_date])
+  @@index([investor_id])
+  @@map("investments")
+}
